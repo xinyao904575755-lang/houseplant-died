@@ -1,45 +1,63 @@
 #!/usr/bin/env python3
-"""My Houseplant Died, One Sentence: Its Funniest Excuse (make.fun entry).
+"""Make.fun entry: My Houseplant Died, One Sentence: Its Funniest Excuse.
 
-Writes a single-sentence excuse from a houseplant that died while its
-owner was on holiday to /output/entry.txt, UTF-8, 1-200 characters,
-not only whitespace.
+The houseplant speaks for itself, petty and absurdly dignified: the
+owner's note said "water sparingly", the neighbour read that as
+"never", and the plant's response is to file a formal complaint with
+the compost bin. Concrete details, a sharp twist at the end, no stock
+plant puns, no pun on dying — one clean sentence that lands its joke
+fast. This line (135 characters) was picked over seven other drafts.
 
-The line (135 chars) was picked over seven other drafts: it is the
-plant's own voice, petty and absurdly dignified — the owner's note said
-"water sparingly", the neighbour read that as "never", and the plant's
-response is to file a formal complaint with the compost bin. Concrete
-details (the note, the neighbour, the misreading), a sharp twist at the
-end, no stock plant puns, no pun on dying, one clean sentence that
-lands its joke fast.
+The program writes exactly that one sentence to /output/entry.txt:
+UTF-8, a single line, 1-200 characters, not only whitespace.
 """
 
 import os
 import sys
 
-LINE = (
+# The entry: one sentence, 135 characters.
+ENTRY = (
     "You left a note saying 'water sparingly', which the neighbour "
     "read as 'never', so I have filed a formal complaint with the "
     "compost bin."
 )
 
 OUTPUT_PATH = "/output/entry.txt"
+MIN_LENGTH = 1
+MAX_LENGTH = 200
+
+
+def validate(entry: str) -> str | None:
+    """Return an error message if `entry` breaks the gate, else None."""
+    if "\n" in entry or "\r" in entry:
+        return "entry must be a single line"
+    if not entry.strip():
+        return "entry must not be only whitespace"
+    if not MIN_LENGTH <= len(entry) <= MAX_LENGTH:
+        return (
+            f"entry is {len(entry)} characters, "
+            f"must be {MIN_LENGTH}-{MAX_LENGTH}"
+        )
+    return None
+
+
+def write_entry(entry: str, path: str) -> None:
+    """Write `entry` plus a trailing newline to `path` as UTF-8."""
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(entry + "\n")
+    # The scorer reads this file as another user, so make it world-readable.
+    os.chmod(path, 0o644)
 
 
 def main() -> int:
-    if "\n" in LINE or "\r" in LINE:
-        print("line must be a single line", file=sys.stderr)
+    error = validate(ENTRY)
+    if error is not None:
+        print(error, file=sys.stderr)
         return 1
-    if not (1 <= len(LINE) <= 200):
-        print(f"line is {len(LINE)} characters, must be 1-200", file=sys.stderr)
-        return 1
-    if not LINE.strip():
-        print("line must not be only whitespace", file=sys.stderr)
-        return 1
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as f:
-        f.write(LINE + "\n")
-    os.chmod(OUTPUT_PATH, 0o644)
+    write_entry(ENTRY, OUTPUT_PATH)
     return 0
 
 
